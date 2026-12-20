@@ -1,0 +1,10 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+instance/
+*.pem
+*.key
+.vscode/
+.DS_Store
