@@ -1,6 +1,7 @@
 from functools import wraps
 from flask import abort, flash, redirect, url_for
-from flask_login import current_user, login_manager, logout_user
+from flask_login import current_user, logout_user
+from app.extensions import login_manager
 from .audit import log_event
 
 
