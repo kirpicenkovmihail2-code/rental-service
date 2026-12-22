@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Управление парком — ВелоКик{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Парк самокатов и велосипедов</h1>
+  <a class="btn" href="{{ url_for('staff.create_vehicle') }}">+ Добавить ТС</a>
+</div>
+<div class="card mb-2">
+  <form method="get" action="{{ url_for('staff.vehicles') }}" class="filter-bar">
+    <div class="form-group" style="max-width: 260px;">
+      <label for="status">Статус</label>
+      <select class="form-control" id="status" name="status">
+        <option value="" {% if not selected_status %}selected{% endif %}>Все</option>
+        <option value="available" {% if selected_status == 'available' %}selected{% endif %}>Доступен</option>
+        <option value="booked" {% if selected_status == 'booked' %}selected{% endif %}>Забронирован</option>
+        <option value="in_use" {% if selected_status == 'in_use' %}selected{% endif %}>В поездке</option>
+        <option value="maintenance" {% if selected_status == 'maintenance' %}selected{% endif %}>На ТО</option>
+      </select>
+    </div>
+    <button class="btn" type="submit">Показать</button>
+  </form>
+</div>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>Код</th><th>Тип</th><th>Модель</th><th>Заряд</th><th>Станция</th><th>Тариф</th><th>Статус</th><th></th></tr></thead>
+    <tbody>
+      {% for v in vehicles %}
+        <tr>
+          <td class="mono"><strong>{{ v.code }}</strong></td>
+          <td>{{ 'Самокат' if v.vehicle_type == 'scooter' else 'Велосипед' }}</td>
+          <td>{{ v.model }}</td>
+          <td>{{ (v.battery_pct|string + '%') if v.battery_pct is not none else '—' }}</td>
+          <td>{{ v.station_name }}</td>
+          <td>{{ v.tariff.name }}</td>
+          <td><span class="badge badge-{{ v.status }}">{{ v.status }}</span></td>
+          <td><a class="btn btn-outline btn-sm" href="{{ url_for('staff.edit_vehicle', vehicle_id=v.id) }}">Изменить</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="muted">ТС не найдены.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if pagination.pages > 1 %}
+  <div class="pagination">
+    {% if pagination.has_prev %}<a class="btn btn-outline btn-sm" href="{{ url_for('staff.vehicles', page=pagination.prev_num, status=selected_status) }}">← Назад</a>{% endif %}
+    <span class="muted small">Стр. {{ pagination.page }} из {{ pagination.pages }}</span>
+    {% if pagination.has_next %}<a class="btn btn-outline btn-sm" href="{{ url_for('staff.vehicles', page=pagination.next_num, status=selected_status) }}">Вперёд →</a>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

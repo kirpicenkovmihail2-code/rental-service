@@ -6,8 +6,6 @@ from .audit import log_event
 
 
 def role_required(*allowed_roles):
-    """Ограничивает доступ к маршруту по ролям и логирует попытки обхода (403)."""
-
     def decorator(view_func):
         @wraps(view_func)
         def wrapped(*args, **kwargs):

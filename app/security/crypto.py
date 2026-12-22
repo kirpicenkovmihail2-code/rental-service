@@ -19,7 +19,6 @@ def _get_fernet() -> Fernet:
 
 
 def encrypt_text(value: str) -> str:
-    """Симметричное шифрование строки (Fernet: AES-128-CBC + HMAC-SHA256)."""
     if value is None:
         raise ValueError("Нельзя зашифровать пустое значение None.")
     token = _get_fernet().encrypt(str(value).encode("utf-8"))
@@ -27,7 +26,6 @@ def encrypt_text(value: str) -> str:
 
 
 def decrypt_text(ciphertext: str) -> str:
-    """Расшифровка строки из БД."""
     if not ciphertext:
         return ""
     try:
@@ -40,12 +38,10 @@ def decrypt_text(ciphertext: str) -> str:
 
 
 def normalize_card_number(raw: str) -> str:
-    """Оставляет только цифры номера карты."""
     return re.sub(r"[\s\-]+", "", raw or "")
 
 
 def luhn_check(card_digits: str) -> bool:
-    """Проверка контрольной цифры номера карты по алгоритму Луна."""
     if not card_digits.isdigit() or len(card_digits) != 16:
         return False
     total = 0
@@ -74,12 +70,10 @@ def mask_card_number(card_digits: str) -> str:
 
 
 def generate_payment_token() -> str:
-    """Имитация токенизации платёжного шлюза (CSPRNG)."""
     return f"tok_{secrets.token_urlsafe(32)}"
 
 
 def compute_card_fingerprint(user_id: int, card_digits: str) -> str:
-    """HMAC-SHA256 от связки user_id:PAN для поиска дубликатов без хранения PAN."""
     hmac_key = current_app.config.get("TOKEN_HMAC_KEY", "")
     if not hmac_key:
         raise RuntimeError("Не задан TOKEN_HMAC_KEY в файле .env.")
@@ -88,5 +82,4 @@ def compute_card_fingerprint(user_id: int, card_digits: str) -> str:
 
 
 def hash_session_token(raw_token: str) -> str:
-    """SHA-256 от токена сессии для безопасного хранения в user_sessions."""
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()

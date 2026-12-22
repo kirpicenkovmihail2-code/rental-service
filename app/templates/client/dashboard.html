@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Личный кабинет — ВелоКик{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Личный кабинет</h1>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('main.catalog') }}">Забронировать транспорт</a>
+    {% if current_user.role == 'client' %}
+      <a class="btn btn-secondary" href="{{ url_for('client.cards') }}">Мои карты</a>
+      <a class="btn btn-outline" href="{{ url_for('client.export_trips_csv') }}">Экспорт CSV</a>
+    {% endif %}
+    <a class="btn btn-outline" href="{{ url_for('client.change_password') }}">Сменить пароль</a>
+  </div>
+</div>
+
+<div class="grid grid-3 mb-3">
+  <div class="card stat-card"><div class="stat-val">{{ total_trips }}</div><div class="stat-label">Всего поездок</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ '%.2f'|format(total_spent) }} ₽</div><div class="stat-label">Потрачено на завершённые поездки</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ cards|length }}</div><div class="stat-label">Привязано токенизированных карт</div></div>
+</div>
+
+<div class="grid grid-2 mb-3">
+  <div class="card">
+    <h2>Профиль (данные защищены)</h2>
+    <dl class="kv-list">
+      <dt>ФИО</dt><dd>{{ profile.full_name }}</dd>
+      <dt>Email</dt><dd>{{ profile.email }}</dd>
+      <dt>Телефон</dt><dd class="mono">{{ profile.phone }}</dd>
+      <dt>Документ</dt><dd class="mono">{{ profile.driver_doc }}</dd>
+      <dt>Роль</dt><dd><span class="badge badge-info">{{ profile.role }}</span></dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <div class="page-head mb-1">
+      <h2>Платёжные карты</h2>
+      {% if current_user.role == 'client' %}
+        <a href="{{ url_for('client.cards') }}" class="small">Управление →</a>
+      {% endif %}
+    </div>
+    {% for c in cards %}
+      <div class="mb-1">
+        <strong>{{ c.card_brand }}</strong> <span class="mono">{{ c.card_mask }}</span>
+        <span class="muted small">до {{ c.exp_month_year }}</span>
+        {% if c.is_default %}<span class="badge badge-success">Основная</span>{% endif %}
+      </div>
+    {% else %}
+      <p class="muted small">Карты ещё не привязаны.</p>
+      {% if current_user.role == 'client' %}
+        <a class="btn btn-sm mt-2" href="{{ url_for('client.cards') }}">Привязать карту</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>
+
+{% if active_trips %}
+<div class="card mb-3">
+  <h2>Активные бронирования и поездки</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>ТС</th><th>Статус</th><th>Тариф</th><th>Действия</th></tr></thead>
+      <tbody>
+        {% for t in active_trips %}
+          <tr>
+            <td><a href="{{ url_for('client.trip_detail', trip_id=t.id) }}">#{{ t.id }}</a></td>
+            <td><span class="mono">{{ t.vehicle.code }}</span> — {{ t.vehicle.model }}</td>
+            <td><span class="badge badge-{{ t.status }}">{{ t.status }}</span></td>
+            <td>{{ t.tariff.name }}</td>
+            <td>
+              <div class="actions">
+                <a class="btn btn-outline btn-sm" href="{{ url_for('client.trip_detail', trip_id=t.id) }}">Открыть</a>
+                {% if t.status == 'booked' %}
+                  <form method="post" action="{{ url_for('client.start_trip', trip_id=t.id) }}" class="inline-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm" type="submit">Старт</button>
+                  </form>
+                {% elif t.status == 'active' %}
+                  <form method="post" action="{{ url_for('client.finish_trip', trip_id=t.id) }}" class="inline-form">
+                    {{ finish_form.hidden_tag() }}
+                    <button class="btn btn-danger btn-sm" type="submit">Завершить</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="page-head mb-1">
+    <h2>Последние поездки</h2>
+    {% if current_user.role == 'client' %}
+      <a href="{{ url_for('client.trips') }}" class="small">Все поездки и отчёт →</a>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Дата</th><th>ТС</th><th>Статус</th><th>Длительность</th><th>Сумма</th></tr></thead>
+      <tbody>
+        {% for t in recent_trips %}
+          <tr>
+            <td><a href="{{ url_for('client.trip_detail', trip_id=t.id) }}">#{{ t.id }}</a></td>
+            <td>{{ t.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+            <td class="mono">{{ t.vehicle.code }}</td>
+            <td><span class="badge badge-{{ t.status }}">{{ t.status }}</span></td>
+            <td>{{ t.duration_minutes }} мин</td>
+            <td>{{ '%.2f'|format(t.total_cost) }} ₽</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">Поездок пока нет.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

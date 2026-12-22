@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Главная — ВелоКик{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Прокат самокатов и велосипедов с защитой данных</h1>
+  <p>Бронируйте электросамокаты и велосипеды онлайн. Платёжные карты проходят токенизацию без сохранения PAN/CVV, персональные данные шифруются алгоритмом Fernet, а критичные запросы защищены Rate Limiting и CSRF-токенами.</p>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('main.catalog') }}">Выбрать транспорт</a>
+    <a class="btn btn-secondary" href="{{ url_for('main.tariffs') }}">Смотреть тарифы</a>
+    {% if not current_user.is_authenticated %}
+      <a class="btn btn-outline" style="color:#fff; border-color:#94a3b8;" href="{{ url_for('auth.register') }}">Создать аккаунт</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="grid grid-3 mb-3">
+  <div class="card stat-card"><div class="stat-val">{{ available_count }}</div><div class="stat-label">Доступно сейчас единиц техники</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ scooter_count }}</div><div class="stat-label">Свободных электросамокатов</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ bike_count }}</div><div class="stat-label">Свободных велосипедов</div></div>
+</div>
+
+<div class="page-head">
+  <h2>Популярные тарифы</h2>
+  <a href="{{ url_for('main.tariffs') }}" class="small">Все тарифы →</a>
+</div>
+<div class="grid grid-3 mb-3">
+  {% for t in tariffs %}
+    <div class="card">
+      <div class="mb-1"><span class="badge badge-info">{{ 'Самокат' if t.vehicle_type == 'scooter' else 'Велосипед' }}</span></div>
+      <h3>{{ t.name }}</h3>
+      <p class="muted small mb-2">{{ t.description or 'Стандартный тариф аренды.' }}</p>
+      <p><strong>{{ '%.2f'|format(t.unlock_fee) }} ₽</strong> старт · <strong>{{ '%.2f'|format(t.price_per_minute) }} ₽/мин</strong></p>
+      <p class="muted small">Залог: {{ '%.2f'|format(t.deposit_amount) }} ₽</p>
+    </div>
+  {% else %}
+    <div class="card"><p class="muted">Тарифы пока не добавлены.</p></div>
+  {% endfor %}
+</div>
+
+<div class="page-head">
+  <h2>Свободная техника</h2>
+  <a href="{{ url_for('main.catalog') }}" class="small">Весь каталог →</a>
+</div>
+<div class="grid grid-3">
+  {% for v in featured %}
+    <div class="card">
+      <div class="page-head mb-1">
+        <span class="mono"><strong>{{ v.code }}</strong></span>
+        <span class="badge badge-available">Доступен</span>
+      </div>
+      <h3>{{ v.model }}</h3>
+      <p class="muted small mb-1">Станция: {{ v.station_name }}</p>
+      <p class="small mb-2">
+        Тип: {{ 'Электросамокат' if v.vehicle_type == 'scooter' else 'Велосипед' }}
+        {% if v.battery_pct is not none %} · Заряд: <strong>{{ v.battery_pct }}%</strong>{% endif %}
+      </p>
+      {% if current_user.is_authenticated and current_user.role == 'client' %}
+        <a class="btn btn-sm" href="{{ url_for('client.book_vehicle', vehicle_id=v.id) }}">Забронировать</a>
+      {% elif not current_user.is_authenticated %}
+        <a class="btn btn-sm btn-secondary" href="{{ url_for('auth.login') }}">Войти для брони</a>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="card"><p class="muted">Свободной техники сейчас нет.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

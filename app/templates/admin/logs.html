@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Журнал ИБ — ВелоКик{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Журнал событий безопасности</h1>
+  <span class="muted small">Всего записей: {{ pagination.total }}</span>
+</div>
+<div class="card mb-2">
+  <form method="get" action="{{ url_for('admin.logs') }}" class="filter-bar">
+    <div class="form-group">
+      <label for="event_type">Тип события</label>
+      <select class="form-control" id="event_type" name="event_type">
+        <option value="" {% if not selected_event %}selected{% endif %}>Все события</option>
+        {% for et in event_types %}
+          <option value="{{ et }}" {% if selected_event == et %}selected{% endif %}>{{ et }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="severity">Уровень</label>
+      <select class="form-control" id="severity" name="severity">
+        <option value="" {% if not selected_severity %}selected{% endif %}>Любой</option>
+        <option value="INFO" {% if selected_severity == 'INFO' %}selected{% endif %}>INFO</option>
+        <option value="WARNING" {% if selected_severity == 'WARNING' %}selected{% endif %}>WARNING</option>
+        <option value="CRITICAL" {% if selected_severity == 'CRITICAL' %}selected{% endif %}>CRITICAL</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="q">Поиск</label>
+      <input class="form-control" id="q" name="q" value="{{ search_q }}" placeholder="IP, маршрут или текст">
+    </div>
+    <button class="btn" type="submit">Показать</button>
+    <a class="btn btn-outline" href="{{ url_for('admin.logs') }}">Сброс</a>
+  </form>
+</div>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>Время</th><th>Событие</th><th>Уровень</th><th>User ID</th><th>IP</th><th>Маршрут</th><th>Детали</th></tr></thead>
+    <tbody>
+      {% for entry in logs %}
+        <tr>
+          <td class="small">{{ entry.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+          <td class="mono">{{ entry.event_type }}</td>
+          <td><span class="badge badge-{{ entry.severity }}">{{ entry.severity }}</span></td>
+          <td>{{ entry.user_id or '—' }}</td>
+          <td class="mono">{{ entry.ip_address }}</td>
+          <td class="mono small">{{ entry.endpoint or '—' }}</td>
+          <td class="small">{{ entry.details or '—' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="muted">События не найдены.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if pagination.pages > 1 %}
+  <div class="pagination">
+    {% if pagination.has_prev %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.logs', page=pagination.prev_num, event_type=selected_event, severity=selected_severity, q=search_q) }}">← Назад</a>{% endif %}
+    <span class="muted small">Стр. {{ pagination.page }} из {{ pagination.pages }}</span>
+    {% if pagination.has_next %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.logs', page=pagination.next_num, event_type=selected_event, severity=selected_severity, q=search_q) }}">Вперёд →</a>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -10,12 +10,13 @@ from flask import (
     redirect,
     render_template,
     request,
+    session,
     url_for,
 )
 from flask_login import current_user, login_required
-from app.extensions import db, limiter
-from app.forms import BindCardForm, BookingForm, FinishTripForm
-from app.models import PaymentCard, Tariff, Trip, User, Vehicle, utcnow
+from app.extensions import bcrypt, db, limiter
+from app.forms import BindCardForm, BookingForm, ChangePasswordForm, FinishTripForm
+from app.models import PaymentCard, Tariff, Trip, User, UserSession, Vehicle, utcnow
 from app.security import (
     compute_card_fingerprint,
     decrypt_text,
@@ -23,6 +24,7 @@ from app.security import (
     detect_card_brand,
     encrypt_text,
     generate_payment_token,
+    hash_session_token,
     log_event,
     mask_card_number,
     normalize_card_number,
@@ -39,7 +41,6 @@ def _mask_secret(value: str, visible_tail: int = 4) -> str:
 
 
 def _sanitize_csv_cell(value) -> str:
-    """Защита от CSV-инъекции при открытии отчёта в Excel."""
     text = str(value) if value is not None else ""
     if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
         return f"'{text}"
@@ -96,6 +97,47 @@ def dashboard():
     )
 
 
+@client_bp.route("/password", methods=["GET", "POST"])
+@login_required
+@limiter.limit("5 per minute", methods=["POST"])
+def change_password():
+    form = ChangePasswordForm()
+    if form.validate_on_submit():
+        if not bcrypt.check_password_hash(current_user.password_hash, form.current_password.data):
+            log_event(
+                "PASSWORD_CHANGE_FAIL",
+                severity="WARNING",
+                details="Неверный текущий пароль при попытке смены",
+                user_id=current_user.id,
+            )
+            flash("Текущий пароль указан неверно.", "danger")
+            return render_template("client/password.html", form=form)
+
+        current_user.password_hash = bcrypt.generate_password_hash(
+            form.new_password.data
+        ).decode("utf-8")
+
+        current_sid_hash = hash_session_token(session["sid"]) if session.get("sid") else None
+        other_sessions = db.session.scalars(
+            db.select(UserSession).filter_by(user_id=current_user.id, is_revoked=False)
+        ).all()
+        for sess in other_sessions:
+            if not current_sid_hash or sess.session_token_hash != current_sid_hash:
+                sess.is_revoked = True
+
+        db.session.commit()
+        log_event(
+            "PASSWORD_CHANGED",
+            severity="INFO",
+            details="Пользователь самостоятельно сменил пароль; прочие сессии отозваны",
+            user_id=current_user.id,
+        )
+        flash("Пароль успешно обновлён.", "success")
+        return redirect(url_for("client.dashboard"))
+
+    return render_template("client/password.html", form=form)
+
+
 @client_bp.route("/cards", methods=["GET", "POST"])
 @login_required
 @role_required(User.ROLE_CLIENT)
@@ -113,8 +155,6 @@ def cards():
             flash("Эта карта уже привязана к вашему аккаунту.", "warning")
             return redirect(url_for("client.cards"))
 
-        # Имитация платёжной токенизации:
-        # PAN и CVV отбрасываются и НИКОГДА не сохраняются в БД или логи.
         raw_token = generate_payment_token()
         encrypted_token = encrypt_text(raw_token)
         card_mask = mask_card_number(digits)
@@ -139,7 +179,6 @@ def cards():
         db.session.add(card)
         db.session.commit()
 
-        # Если у клиента это единственная карта — делаем её основной
         user_card_count = db.session.scalar(
             db.select(db.func.count(PaymentCard.id)).filter_by(user_id=current_user.id)
         )
@@ -216,7 +255,6 @@ def delete_card(card_id):
         flash("Нельзя удалить карту, привязанную к активной поездке.", "warning")
         return redirect(url_for("client.cards"))
 
-    # Отвязываем завершённые поездки от удаляемого токена
     old_trips = db.session.scalars(
         db.select(Trip).filter_by(payment_card_id=card.id)
     ).all()
@@ -261,7 +299,6 @@ def book_vehicle(vehicle_id):
     ]
 
     if form.validate_on_submit():
-        # Блокируем строку ТС на уровне PostgreSQL для защиты от двойного бронирования
         locked_vehicle = db.session.scalar(
             db.select(Vehicle).filter_by(id=vehicle_id).with_for_update()
         )
@@ -483,7 +520,6 @@ def trip_detail(trip_id):
     trip = db.session.get(Trip, trip_id)
     if not trip:
         abort(404)
-    # Строгая проверка владельца (защита от горизонтального повышения привилегий / IDOR)
     if trip.user_id != current_user.id and not current_user.is_staff:
         log_event(
             "IDOR_ATTEMPT",
@@ -511,7 +547,7 @@ def export_trips_csv():
     ).all()
 
     buffer = io.StringIO()
-    buffer.write("\ufeff")  # UTF-8 BOM для корректного открытия кириллицы в Excel
+    buffer.write("\ufeff")
     writer = csv.writer(buffer, delimiter=";")
     writer.writerow(
         [

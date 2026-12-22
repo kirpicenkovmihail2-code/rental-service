@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Добавить пользователя — ВелоКик{% endblock %}
+{% block content %}
+<div class="card card-narrow">
+  <h1>Новый пользователь</h1>
+  <p class="muted small mb-2">Персональные данные шифруются алгоритмом Fernet перед сохранением в PostgreSQL, пароль хешируется Bcrypt.</p>
+  <form method="post" action="{{ url_for('admin.create_user') }}">
+    {{ form.hidden_tag() }}
+    {% for field in [form.full_name, form.email, form.phone, form.driver_doc, form.role, form.password] %}
+      <div class="form-group">
+        {{ field.label }}
+        {{ field(class="form-control") }}
+        {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="form-check">
+      {{ form.is_active() }}
+      {{ form.is_active.label }}
+    </div>
+    <div class="actions">
+      {{ form.submit(class="btn") }}
+      <a class="btn btn-outline" href="{{ url_for('admin.users') }}">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Каталог транспорта — ВелоКик{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Каталог транспорта</h1>
+  <span class="muted small">Найдено: {{ pagination.total }}</span>
+</div>
+
+<div class="card mb-3">
+  <form method="get" action="{{ url_for('main.catalog') }}" class="filter-bar">
+    <div class="form-group">
+      <label for="q">Поиск</label>
+      <input class="form-control" id="q" name="q" value="{{ search_q }}" placeholder="Код, модель или станция">
+    </div>
+    <div class="form-group">
+      <label for="type">Тип</label>
+      <select class="form-control" id="type" name="type">
+        <option value="" {% if not selected_type %}selected{% endif %}>Все типы</option>
+        <option value="scooter" {% if selected_type == 'scooter' %}selected{% endif %}>Самокаты</option>
+        <option value="bike" {% if selected_type == 'bike' %}selected{% endif %}>Велосипеды</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="station">Станция</label>
+      <select class="form-control" id="station" name="station">
+        <option value="" {% if not selected_station %}selected{% endif %}>Любая станция</option>
+        {% for s in stations %}
+          <option value="{{ s }}" {% if selected_station == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="available">Статус</label>
+      <select class="form-control" id="available" name="available">
+        <option value="1" {% if only_available %}selected{% endif %}>Только доступные</option>
+        <option value="0" {% if not only_available %}selected{% endif %}>Все статусы</option>
+      </select>
+    </div>
+    <div>
+      <button class="btn" type="submit">Показать</button>
+      <a class="btn btn-outline" href="{{ url_for('main.catalog') }}">Сброс</a>
+    </div>
+  </form>
+</div>
+
+{% if search_q %}
+  <p class="muted small mb-2">Результаты по запросу: <strong>{{ search_q }}</strong></p>
+{% endif %}
+
+{% set status_labels = {'available': 'Доступен', 'booked': 'Забронирован', 'in_use': 'В поездке', 'maintenance': 'На ТО'} %}
+<div class="grid grid-3">
+  {% for v in vehicles %}
+    <div class="card">
+      <div class="page-head mb-1">
+        <span class="mono"><strong>{{ v.code }}</strong></span>
+        <span class="badge badge-{{ v.status }}">{{ status_labels.get(v.status, v.status) }}</span>
+      </div>
+      <h3>{{ v.model }}</h3>
+      <p class="small muted mb-1">Станция: {{ v.station_name }}</p>
+      <p class="small mb-1">
+        {{ 'Электросамокат' if v.vehicle_type == 'scooter' else 'Велосипед' }}
+        {% if v.battery_pct is not none %} · Заряд: <strong>{{ v.battery_pct }}%</strong>{% endif %}
+      </p>
+      <p class="small mb-2">Тариф: <strong>{{ v.tariff.name }}</strong> ({{ '%.2f'|format(v.tariff.price_per_minute) }} ₽/мин)</p>
+      {% if v.status == 'available' %}
+        {% if current_user.is_authenticated and current_user.role == 'client' %}
+          <a class="btn btn-sm" href="{{ url_for('client.book_vehicle', vehicle_id=v.id) }}">Забронировать</a>
+        {% elif not current_user.is_authenticated %}
+          <a class="btn btn-sm btn-secondary" href="{{ url_for('auth.login', next=url_for('client.book_vehicle', vehicle_id=v.id)) }}">Войти и забронировать</a>
+        {% endif %}
+      {% else %}
+        <span class="muted small">Недоступно для брони</span>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="card"><p class="muted">По заданным фильтрам техника не найдена.</p></div>
+  {% endfor %}
+</div>
+
+{% if pagination.pages > 1 %}
+  <div class="pagination">
+    {% if pagination.has_prev %}
+      <a class="btn btn-outline btn-sm" href="{{ url_for('main.catalog', page=pagination.prev_num, type=selected_type, station=selected_station, available='1' if only_available else '0', q=search_q) }}">← Назад</a>
+    {% endif %}
+    <span class="muted small">Стр. {{ pagination.page }} из {{ pagination.pages }}</span>
+    {% if pagination.has_next %}
+      <a class="btn btn-outline btn-sm" href="{{ url_for('main.catalog', page=pagination.next_num, type=selected_type, station=selected_station, available='1' if only_available else '0', q=search_q) }}">Вперёд →</a>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

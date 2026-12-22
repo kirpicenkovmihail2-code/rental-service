@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Тарифы — ВелоКик{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Действующие тарифы</h1>
+  <a class="btn" href="{{ url_for('main.catalog') }}">Перейти в каталог</a>
+</div>
+
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>Название</th><th>Тип транспорта</th><th>Старт</th><th>Минута</th><th>Залог</th><th>Описание</th></tr></thead>
+    <tbody>
+      {% for t in tariffs %}
+        <tr>
+          <td><strong>{{ t.name }}</strong></td>
+          <td><span class="badge badge-info">{{ 'Самокат' if t.vehicle_type == 'scooter' else 'Велосипед' }}</span></td>
+          <td>{{ '%.2f'|format(t.unlock_fee) }} ₽</td>
+          <td>{{ '%.2f'|format(t.price_per_minute) }} ₽/мин</td>
+          <td>{{ '%.2f'|format(t.deposit_amount) }} ₽</td>
+          <td class="muted">{{ t.description or '—' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted">Активные тарифы отсутствуют.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

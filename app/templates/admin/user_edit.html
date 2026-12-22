@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Редактирование пользователя #{{ target.id }} — ВелоКик{% endblock %}
+{% block content %}
+<div class="card card-narrow">
+  <h1>Пользователь #{{ target.id }}</h1>
+  <p class="muted small mb-2">Изменение персональных данных, роли, статуса активности и сброс пароля (при сбросе пароля или блокировке активные сессии пользователя отзываются).</p>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {% for field in [form.full_name, form.email, form.phone, form.driver_doc, form.role, form.new_password] %}
+      <div class="form-group">
+        {{ field.label }}
+        {{ field(class="form-control") }}
+        {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="form-check">
+      {{ form.is_active() }}
+      {{ form.is_active.label }}
+    </div>
+    <div class="actions">
+      {{ form.submit(class="btn") }}
+      <a class="btn btn-outline" href="{{ url_for('admin.users') }}">Отмена</a>
+    </div>
+  </form>
+
+  {% if target.id != current_user.id %}
+    <hr class="divider">
+    <form method="post" action="{{ url_for('admin.delete_user', user_id=target.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p class="small muted mb-1">Удаление возможно, только если у пользователя нет поездок в БД (иначе используйте блокировку).</p>
+      <button class="btn btn-danger btn-sm" type="submit">Удалить пользователя</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

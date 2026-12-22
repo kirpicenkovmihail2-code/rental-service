@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Привязка карт — ВелоКик{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Платёжные карты и токенизация</h1>
+  <a class="btn btn-outline" href="{{ url_for('client.dashboard') }}">← В кабинет</a>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>Привязать новую карту</h2>
+    <p class="muted small mb-2">
+      Номер карты (PAN) и CVV проверяются и <strong>не сохраняются</strong> в базе данных. Вместо них создаётся криптостойкий токен, который шифруется алгоритмом Fernet. Для проверки дубликатов хранится только HMAC-SHA256-отпечаток.
+    </p>
+    <p class="small mb-2">Тестовые карты: <span class="mono">4242 4242 4242 4242</span> (Visa), <span class="mono">2200 7007 0000 0002</span> (Mir)</p>
+    <form method="post" action="{{ url_for('client.cards') }}">
+      {{ form.hidden_tag() }}
+      <div class="form-group">
+        {{ form.card_number.label }}
+        {{ form.card_number(class="form-control", autocomplete="off") }}
+        {% for err in form.card_number.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ form.exp_month_year.label }}
+        {{ form.exp_month_year(class="form-control", autocomplete="off") }}
+        {% for err in form.exp_month_year.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ form.cvv.label }}
+        {{ form.cvv(class="form-control", autocomplete="off") }}
+        {% for err in form.cvv.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="form-check">
+        {{ form.is_default() }}
+        {{ form.is_default.label }}
+      </div>
+      {{ form.submit(class="btn") }}
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Привязанные карты</h2>
+    {% for c in cards %}
+      <div style="border-bottom: 1px solid var(--border); padding: 12px 0;">
+        <div class="page-head mb-1">
+          <div>
+            <strong>{{ c.card_brand }}</strong> <span class="mono">{{ c.card_mask }}</span>
+            {% if c.is_default %}<span class="badge badge-success">Основная</span>{% endif %}
+          </div>
+          <span class="muted small">до {{ c.exp_month_year }}</span>
+        </div>
+        <div class="small muted mb-2">Токен: <span class="mono">[зашифрован Fernet]</span> · Добавлена: {{ c.created_at.strftime('%d.%m.%Y') }}</div>
+        <div class="actions">
+          {% if not c.is_default %}
+            <form method="post" action="{{ url_for('client.set_default_card', card_id=c.id) }}" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-secondary btn-sm" type="submit">Сделать основной</button>
+            </form>
+          {% endif %}
+          <form method="post" action="{{ url_for('client.delete_card', card_id=c.id) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger btn-sm" type="submit">Удалить</button>
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <p class="muted">У вас пока нет привязанных карт.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

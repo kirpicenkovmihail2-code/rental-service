@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ВелоКик — Прокат самокатов и велосипедов{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="{{ url_for('main.index') }}">ВелоКик</a>
+      <nav class="nav-links">
+        <a href="{{ url_for('main.catalog') }}">Каталог</a>
+        <a href="{{ url_for('main.tariffs') }}">Тарифы</a>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('client.dashboard') }}">Кабинет</a>
+          {% if current_user.role == 'client' %}
+            <a href="{{ url_for('client.cards') }}">Карты</a>
+            <a href="{{ url_for('client.trips') }}">Поездки</a>
+          {% endif %}
+          {% if current_user.is_staff %}
+            <a href="{{ url_for('staff.dashboard') }}">Парк</a>
+          {% endif %}
+          {% if current_user.is_admin %}
+            <a href="{{ url_for('admin.dashboard') }}">Админ</a>
+          {% endif %}
+        {% endif %}
+      </nav>
+      <div class="nav-auth">
+        {% if current_user.is_authenticated %}
+          <span class="small">{{ current_user.email }} ({{ current_user.role }})</span>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-nav-out">Выход</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">Вход</a>
+          <a class="btn-nav" href="{{ url_for('auth.register') }}">Регистрация</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      Защищённая ИС «Прокат самокатов и велосипедов» · Flask + PostgreSQL · Шифрование Fernet · Токенизация · Rate Limiting
+    </div>
+  </footer>
+</body>
+</html>

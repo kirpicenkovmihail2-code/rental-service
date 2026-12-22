@@ -1,0 +1,246 @@
+{
+  "info": {
+    "name": "ВелоКик — Защищённая ИС проката (Курсовой проект)",
+    "description": "Готовая коллекция для демонстрации API, валидации типов данных, ролей (401/403), токенизации карт и Rate Limiting.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "client_token",
+      "value": ""
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "trip_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Healthcheck",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/health"
+      }
+    },
+    {
+      "name": "2. Тарифы (публичный)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/tariffs"
+      }
+    },
+    {
+      "name": "3. Каталог транспорта (фильтр)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/vehicles?type=scooter&status=available"
+      }
+    },
+    {
+      "name": "4. Тест SQLi/XSS в поиске (логируется в ИБ)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/vehicles?q=' OR 1=1 -- <script>alert(1)</script>"
+      }
+    },
+    {
+      "name": "5. [НЕГАТИВ] Регистрация — неверные типы (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"full_name\": \"12345!!!\",\n  \"email\": \"not-an-email\",\n  \"phone\": \"abcdef\",\n  \"driver_doc\": \"!!\",\n  \"password\": \"short\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/auth/register"
+      }
+    },
+    {
+      "name": "6. Вход клиента (сохранит client_token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "if (json.access_token) pm.collectionVariables.set('client_token', json.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"client@velokik.ru\",\n  \"password\": \"ClientPass123!\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "7. [НЕГАТИВ] Мои карты без токена (401)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/me/cards"
+      }
+    },
+    {
+      "name": "8. Мои карты (маски, без PAN и токена)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{client_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/me/cards"
+      }
+    },
+    {
+      "name": "9. [НЕГАТИВ] Привязка карты — ошибка Луна (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{client_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"card_number\": \"4242 4242 4242 4241\",\n  \"exp_month_year\": \"12/28\",\n  \"cvv\": \"123\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/me/cards"
+      }
+    },
+    {
+      "name": "10. Мои поездки",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{client_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/me/trips"
+      }
+    },
+    {
+      "name": "11. [НЕГАТИВ] Клиент лезет в логи админа (403)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{client_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/admin/logs"
+      }
+    },
+    {
+      "name": "12. Вход администратора (сохранит admin_token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "if (json.access_token) pm.collectionVariables.set('admin_token', json.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@velokik.ru\",\n  \"password\": \"AdminPass123!\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "13. [ADMIN] Список пользователей",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/admin/users"
+      }
+    },
+    {
+      "name": "14. [ADMIN] Создать пользователя (API)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"full_name\": \"Тестов Тест Тестович\",\n  \"email\": \"postman_user@velokik.ru\",\n  \"phone\": \"+7 999 555-44-33\",\n  \"driver_doc\": \"3820 112233\",\n  \"role\": \"client\",\n  \"password\": \"TestPassword123!\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/admin/users"
+      }
+    },
+    {
+      "name": "15. [ADMIN] Журнал событий ИБ",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/admin/logs"
+      }
+    }
+  ]
+}

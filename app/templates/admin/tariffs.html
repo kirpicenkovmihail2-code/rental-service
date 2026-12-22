@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Управление тарифами — ВелоКик{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Управление тарифами</h1>
+  <a class="btn btn-outline" href="{{ url_for('admin.dashboard') }}">← В админку</a>
+</div>
+<div class="grid grid-2">
+  <div class="card">
+    <h2>Новый тариф</h2>
+    <form method="post" action="{{ url_for('admin.tariffs') }}">
+      {{ form.hidden_tag() }}
+      {% for field in [form.name, form.vehicle_type, form.unlock_fee, form.price_per_minute, form.deposit_amount, form.description] %}
+        <div class="form-group">
+          {{ field.label }}
+          {{ field(class="form-control") }}
+          {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="form-check">{{ form.is_active() }} {{ form.is_active.label }}</div>
+      {{ form.submit(class="btn") }}
+    </form>
+  </div>
+  <div class="card table-wrap">
+    <h2>Существующие тарифы</h2>
+    <table>
+      <thead><tr><th>Название</th><th>Тип</th><th>Старт / мин</th><th>Статус</th><th></th></tr></thead>
+      <tbody>
+        {% for t in tariffs %}
+          <tr>
+            <td><strong>{{ t.name }}</strong></td>
+            <td>{{ t.vehicle_type }}</td>
+            <td>{{ '%.2f'|format(t.unlock_fee) }} / {{ '%.2f'|format(t.price_per_minute) }} ₽</td>
+            <td><span class="badge {{ 'badge-success' if t.is_active else 'badge-neutral' }}">{{ 'Активен' if t.is_active else 'Архив' }}</span></td>
+            <td><a class="btn btn-outline btn-sm" href="{{ url_for('admin.edit_tariff', tariff_id=t.id) }}">Изменить</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">Нет тарифов.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

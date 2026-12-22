@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Ошибка {{ code }} — ВелоКик{% endblock %}
+{% block content %}
+<div class="card error-box">
+  <div class="error-code">{{ code }}</div>
+  <h1>{{ title }}</h1>
+  <p class="muted mb-3">{{ message }}</p>
+  <div class="actions" style="justify-content: center;">
+    <a class="btn" href="{{ url_for('main.index') }}">На главную</a>
+    <a class="btn btn-secondary" href="{{ url_for('main.catalog') }}">К каталогу</a>
+  </div>
+</div>
+{% endblock %}

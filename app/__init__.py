@@ -88,6 +88,10 @@ def create_app(config_class=Config):
     app.register_blueprint(admin_bp)
     app.register_blueprint(api_bp)
 
+    # REST API использует Bearer-токены для мутирующих запросов (защита от CSRF без cookies).
+    # Все HTML-формы остаются под полной защитой CSRFProtect.
+    csrf.exempt(api_bp)
+
     @app.errorhandler(CSRFError)
     def handle_csrf_error(error):
         log_event("CSRF_REJECTED", severity="WARNING", details=str(error.description))

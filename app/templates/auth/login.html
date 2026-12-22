@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Вход — ВелоКик{% endblock %}
+{% block content %}
+<div class="card card-narrow">
+  <h1>Вход в систему</h1>
+  <p class="muted small mb-2">Маршрут защищён ограничением частоты запросов (Rate Limit: 5 попыток/мин) и CSRF-токеном.</p>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <div class="form-group">
+      {{ form.email.label }}
+      {{ form.email(class="form-control", autocomplete="username") }}
+      {% for err in form.email.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+    </div>
+    <div class="form-group">
+      {{ form.password.label }}
+      {{ form.password(class="form-control", autocomplete="current-password") }}
+      {% for err in form.password.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+    </div>
+    <div class="form-check">
+      {{ form.remember() }}
+      {{ form.remember.label }}
+    </div>
+    {{ form.submit(class="btn", style="width:100%;") }}
+  </form>
+  <p class="small muted mt-2">Нет аккаунта? <a href="{{ url_for('auth.register') }}">Зарегистрироваться</a></p>
+</div>
+{% endblock %}

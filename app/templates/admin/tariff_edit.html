@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Редактирование тарифа — ВелоКик{% endblock %}
+{% block content %}
+<div class="card card-narrow">
+  <h1>Редактирование тарифа «{{ tariff.name }}»</h1>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {% for field in [form.name, form.vehicle_type, form.unlock_fee, form.price_per_minute, form.deposit_amount, form.description] %}
+      <div class="form-group">
+        {{ field.label }}
+        {{ field(class="form-control") }}
+        {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="form-check">{{ form.is_active() }} {{ form.is_active.label }}</div>
+    <div class="actions">
+      {{ form.submit(class="btn") }}
+      <a class="btn btn-outline" href="{{ url_for('admin.tariffs') }}">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

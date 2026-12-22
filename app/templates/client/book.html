@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Бронирование {{ vehicle.code }} — ВелоКик{% endblock %}
+{% block content %}
+<div class="card card-narrow">
+  <h1>Бронирование транспорта</h1>
+  <dl class="kv-list mb-3">
+    <dt>Код ТС</dt><dd class="mono"><strong>{{ vehicle.code }}</strong></dd>
+    <dt>Модель</dt><dd>{{ vehicle.model }}</dd>
+    <dt>Тип</dt><dd>{{ 'Электросамокат' if vehicle.vehicle_type == 'scooter' else 'Велосипед' }}</dd>
+    <dt>Станция</dt><dd>{{ vehicle.station_name }}</dd>
+    {% if vehicle.battery_pct is not none %}<dt>Заряд</dt><dd>{{ vehicle.battery_pct }}%</dd>{% endif %}
+    <dt>Тариф</dt><dd>{{ vehicle.tariff.name }} ({{ '%.2f'|format(vehicle.tariff.unlock_fee) }} ₽ старт + {{ '%.2f'|format(vehicle.tariff.price_per_minute) }} ₽/мин)</dd>
+  </dl>
+  <form method="post" action="{{ url_for('client.book_vehicle', vehicle_id=vehicle.id) }}">
+    {{ form.hidden_tag() }}
+    <div class="form-group">
+      {{ form.payment_card_id.label }}
+      {{ form.payment_card_id(class="form-control") }}
+      {% for err in form.payment_card_id.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+    </div>
+    <div class="form-group">
+      {{ form.comment.label }}
+      {{ form.comment(class="form-control", rows="3", placeholder="Необязательная заметка") }}
+      {% for err in form.comment.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+    </div>
+    <div class="actions">
+      {{ form.submit(class="btn") }}
+      <a class="btn btn-outline" href="{{ url_for('main.catalog') }}">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

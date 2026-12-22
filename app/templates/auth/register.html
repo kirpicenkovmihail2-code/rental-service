@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Регистрация — ВелоКик{% endblock %}
+{% block content %}
+<div class="card card-narrow">
+  <h1>Регистрация клиента</h1>
+  <p class="muted small mb-2">Персональные данные (ФИО, телефон, документ) шифруются алгоритмом Fernet перед записью в PostgreSQL, а пароль хешируется Bcrypt с «солью». Выполняется строгая проверка типов полей на клиенте и сервере.</p>
+  <form method="post" action="{{ url_for('auth.register') }}">
+    {{ form.hidden_tag() }}
+    {% for field in [form.full_name, form.email, form.phone, form.driver_doc, form.password, form.confirm_password] %}
+      <div class="form-group">
+        {{ field.label }}
+        {{ field(class="form-control") }}
+        {% for err in field.errors %}
+          <div class="form-error">{{ err }}</div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    {{ form.submit(class="btn", style="width:100%;") }}
+  </form>
+  <p class="small muted mt-2">Уже есть аккаунт? <a href="{{ url_for('auth.login') }}">Войти</a></p>
+</div>
+{% endblock %}

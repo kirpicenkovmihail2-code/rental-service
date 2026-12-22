@@ -4,8 +4,6 @@ from flask_login import current_user
 from app.extensions import db
 from app.models import SecurityLog
 
-# Регулярные выражения используются ТОЛЬКО для аудита и логирования попыток атак.
-# Реальная защита обеспечивается параметризацией SQLAlchemy и автоэкранированием Jinja2.
 XSS_PATTERNS = re.compile(
     r"(<\s*script|javascript:|on\w+\s*=|<\s*iframe|<\s*svg|<\s*img\b[^>]*onerror)",
     re.IGNORECASE,
@@ -19,12 +17,10 @@ SQLI_PATTERNS = re.compile(
 def get_client_ip() -> str:
     if not has_request_context():
         return "127.0.0.1"
-    # Используем remote_addr (заголовкам X-Forwarded-For без доверенного прокси верить нельзя)
     return (request.remote_addr or "127.0.0.1")[:45]
 
 
 def detect_attack_patterns(text: str) -> list[str]:
-    """Возвращает список обнаруженных сигнатур атак ('XSS', 'SQLI')."""
     if not text:
         return []
     hits = []
@@ -42,7 +38,6 @@ def log_event(
     user_id: int | None = None,
     commit: bool = True,
 ) -> None:
-    """Записывает событие безопасности в таблицу security_logs."""
     resolved_user_id = user_id
     endpoint = None
     if has_request_context():

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Панель сотрудника — ВелоКик{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Панель сотрудника</h1>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('staff.create_vehicle') }}">Добавить ТС</a>
+    <a class="btn btn-secondary" href="{{ url_for('staff.vehicles') }}">Управление парком</a>
+    <a class="btn btn-outline" href="{{ url_for('staff.trips') }}">Все поездки</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-3">
+  <div class="card stat-card"><div class="stat-val">{{ fleet_total }}</div><div class="stat-label">Всего ТС в парке</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ fleet_available }}</div><div class="stat-label">Доступно</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ fleet_maintenance }}</div><div class="stat-label">На ТО</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ active_trips }}</div><div class="stat-label">Активных/забронированных поездок</div></div>
+</div>
+
+<div class="card table-wrap">
+  <h2>Последние поездки</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Клиент</th><th>ТС</th><th>Статус</th><th>Сумма</th><th>Дата</th></tr></thead>
+    <tbody>
+      {% for t in recent_trips %}
+        <tr>
+          <td><a href="{{ url_for('client.trip_detail', trip_id=t.id) }}">#{{ t.id }}</a></td>
+          <td>{{ t.user.email }}</td>
+          <td class="mono">{{ t.vehicle.code }}</td>
+          <td><span class="badge badge-{{ t.status }}">{{ t.status }}</span></td>
+          <td>{{ '%.2f'|format(t.total_cost) }} ₽</td>
+          <td>{{ t.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted">Поездок пока нет.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

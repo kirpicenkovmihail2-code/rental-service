@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Активные сессии — ВелоКик{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Журнал пользовательских сессий</h1>
+  <a class="btn btn-outline" href="{{ url_for('admin.dashboard') }}">← В админку</a>
+</div>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>Пользователь</th><th>IP</th><th>User-Agent</th><th>Создана</th><th>Истекает</th><th>Статус</th><th></th></tr></thead>
+    <tbody>
+      {% for s in sessions %}
+        <tr>
+          <td>{{ s.id }}</td>
+          <td>{{ s.user.email }}</td>
+          <td class="mono">{{ s.ip_address }}</td>
+          <td class="small muted">{{ (s.user_agent or '—')[:60] }}</td>
+          <td class="small">{{ s.created_at.strftime('%d.%m %H:%M') }}</td>
+          <td class="small">{{ s.expires_at.strftime('%d.%m %H:%M') }}</td>
+          <td><span class="badge {{ 'badge-danger' if s.is_revoked else 'badge-success' }}">{{ 'Отозвана' if s.is_revoked else 'Активна' }}</span></td>
+          <td>
+            {% if not s.is_revoked %}
+              <form method="post" action="{{ url_for('admin.revoke_session', session_id=s.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger btn-sm" type="submit">Отозвать</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="muted">Сессии отсутствуют.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

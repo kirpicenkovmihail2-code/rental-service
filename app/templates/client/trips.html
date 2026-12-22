@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Мои поездки — ВелоКик{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>История и отчёт о поездках</h1>
+  <a class="btn btn-secondary" href="{{ url_for('client.export_trips_csv') }}">Скачать CSV-отчёт</a>
+</div>
+
+<div class="grid grid-4 mb-3">
+  <div class="card stat-card"><div class="stat-val">{{ completed_count }}</div><div class="stat-label">Завершённых поездок</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ total_minutes }}</div><div class="stat-label">Суммарно минут</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ '%.2f'|format(total_km) }}</div><div class="stat-label">Километров</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ '%.2f'|format(total_cost) }} ₽</div><div class="stat-label">Общая стоимость</div></div>
+</div>
+
+<div class="card mb-2">
+  <form method="get" action="{{ url_for('client.trips') }}" class="filter-bar">
+    <div class="form-group" style="max-width: 260px;">
+      <label for="status">Статус</label>
+      <select class="form-control" id="status" name="status">
+        <option value="" {% if not selected_status %}selected{% endif %}>Все</option>
+        <option value="booked" {% if selected_status == 'booked' %}selected{% endif %}>Забронировано</option>
+        <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Активно</option>
+        <option value="completed" {% if selected_status == 'completed' %}selected{% endif %}>Завершено</option>
+        <option value="cancelled" {% if selected_status == 'cancelled' %}selected{% endif %}>Отменено</option>
+      </select>
+    </div>
+    <button class="btn" type="submit">Фильтровать</button>
+  </form>
+</div>
+
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>Дата</th><th>ТС</th><th>Тариф</th><th>Статус</th><th>Мин</th><th>Км</th><th>Сумма</th><th>Комментарий</th></tr></thead>
+    <tbody>
+      {% for t in trips %}
+        <tr>
+          <td><a href="{{ url_for('client.trip_detail', trip_id=t.id) }}">#{{ t.id }}</a></td>
+          <td>{{ t.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+          <td class="mono">{{ t.vehicle.code }}</td>
+          <td>{{ t.tariff.name }}</td>
+          <td><span class="badge badge-{{ t.status }}">{{ t.status }}</span></td>
+          <td>{{ t.duration_minutes }}</td>
+          <td>{{ '%.2f'|format(t.distance_km) }}</td>
+          <td>{{ '%.2f'|format(t.total_cost) }} ₽</td>
+          <td class="small">{{ t.comment or '—' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="muted">Поездок не найдено.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if pagination.pages > 1 %}
+  <div class="pagination">
+    {% if pagination.has_prev %}
+      <a class="btn btn-outline btn-sm" href="{{ url_for('client.trips', page=pagination.prev_num, status=selected_status) }}">← Назад</a>
+    {% endif %}
+    <span class="muted small">Стр. {{ pagination.page }} из {{ pagination.pages }}</span>
+    {% if pagination.has_next %}
+      <a class="btn btn-outline btn-sm" href="{{ url_for('client.trips', page=pagination.next_num, status=selected_status) }}">Вперёд →</a>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

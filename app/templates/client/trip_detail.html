@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Поездка #{{ trip.id }} — ВелоКик{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Поездка #{{ trip.id }}</h1>
+  <a class="btn btn-outline" href="{{ url_for('client.trips') if current_user.role == 'client' else url_for('staff.trips') }}">← К списку</a>
+</div>
+
+<div class="card mb-3">
+  <dl class="kv-list mb-3">
+    <dt>Статус</dt><dd><span class="badge badge-{{ trip.status }}">{{ trip.status }}</span></dd>
+    <dt>Транспорт</dt><dd><span class="mono">{{ trip.vehicle.code }}</span> — {{ trip.vehicle.model }} ({{ trip.vehicle.station_name }})</dd>
+    <dt>Тариф</dt><dd>{{ trip.tariff.name }} ({{ '%.2f'|format(trip.tariff.unlock_fee) }} ₽ старт + {{ '%.2f'|format(trip.tariff.price_per_minute) }} ₽/мин)</dd>
+    <dt>Карта оплаты</dt><dd>{% if trip.payment_card %}{{ trip.payment_card.card_brand }} <span class="mono">{{ trip.payment_card.card_mask }}</span>{% else %}<span class="muted">Удалена / не указана</span>{% endif %}</dd>
+    <dt>Создана</dt><dd>{{ trip.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</dd>
+    <dt>Начало</dt><dd>{{ trip.started_at.strftime('%d.%m.%Y %H:%M:%S') if trip.started_at else '—' }}</dd>
+    <dt>Окончание</dt><dd>{{ trip.ended_at.strftime('%d.%m.%Y %H:%M:%S') if trip.ended_at else '—' }}</dd>
+    <dt>Длительность</dt><dd>{{ trip.duration_minutes }} мин</dd>
+    <dt>Расстояние</dt><dd>{{ '%.2f'|format(trip.distance_km) }} км</dd>
+    <dt>Итого</dt><dd><strong>{{ '%.2f'|format(trip.total_cost) }} ₽</strong></dd>
+    <dt>Комментарий</dt><dd>{{ trip.comment or '—' }}</dd>
+  </dl>
+  {% if current_user.id == trip.user_id and current_user.role == 'client' %}
+    {% if trip.status == 'booked' %}
+      <div class="actions">
+        <form method="post" action="{{ url_for('client.start_trip', trip_id=trip.id) }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn" type="submit">Начать поездку</button>
+        </form>
+        <form method="post" action="{{ url_for('client.cancel_trip', trip_id=trip.id) }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-danger" type="submit">Отменить бронь</button>
+        </form>
+      </div>
+    {% elif trip.status == 'active' %}
+      <form method="post" action="{{ url_for('client.finish_trip', trip_id=trip.id) }}" style="max-width: 340px;">
+        {{ finish_form.hidden_tag() }}
+        <div class="form-group">
+          {{ finish_form.distance_km.label }}
+          {{ finish_form.distance_km(class="form-control", placeholder="например, 3.50") }}
+          {% for err in finish_form.distance_km.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+        {{ finish_form.submit(class="btn btn-danger") }}
+      </form>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

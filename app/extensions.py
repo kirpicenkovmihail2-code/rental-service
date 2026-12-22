@@ -10,7 +10,6 @@ bcrypt = Bcrypt()
 login_manager = LoginManager()
 csrf = CSRFProtect()
 
-# Глобальные мягкие лимиты; жёсткие лимиты вешаем точечно на вход/привязку карт/API
 limiter = Limiter(
     key_func=get_remote_address,
     default_limits=["2000 per day", "300 per hour"],

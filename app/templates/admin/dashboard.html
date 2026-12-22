@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Админ-панель — ВелоКик{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Панель администратора</h1>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('admin.logs') }}">Журнал ИБ</a>
+    <a class="btn btn-secondary" href="{{ url_for('admin.users') }}">Пользователи</a>
+    <a class="btn btn-secondary" href="{{ url_for('admin.create_user') }}">+ Добавить пользователя</a>
+    <a class="btn btn-outline" href="{{ url_for('admin.tariffs') }}">Тарифы</a>
+    <a class="btn btn-outline" href="{{ url_for('admin.sessions') }}">Сессии</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-3">
+  <div class="card stat-card"><div class="stat-val">{{ users_count }}</div><div class="stat-label">Пользователей</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ trips_count }}</div><div class="stat-label">Поездок в БД</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ cards_count }}</div><div class="stat-label">Токенов карт</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ logs_warn }}</div><div class="stat-label">Предупреждений / угроз ИБ</div></div>
+</div>
+
+<div class="card table-wrap">
+  <div class="page-head mb-1">
+    <h2>Последние события безопасности</h2>
+    <a href="{{ url_for('admin.logs') }}" class="small">Весь журнал →</a>
+  </div>
+  <table>
+    <thead><tr><th>Время</th><th>Событие</th><th>Уровень</th><th>IP</th><th>Маршрут</th><th>Детали</th></tr></thead>
+    <tbody>
+      {% for entry in recent_logs %}
+        <tr>
+          <td class="small">{{ entry.created_at.strftime('%d.%m %H:%M:%S') }}</td>
+          <td class="mono">{{ entry.event_type }}</td>
+          <td><span class="badge badge-{{ entry.severity }}">{{ entry.severity }}</span></td>
+          <td class="mono">{{ entry.ip_address }}</td>
+          <td class="mono small">{{ entry.endpoint or '—' }}</td>
+          <td class="small">{{ entry.details or '—' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted">Записей пока нет.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — ВелоКик{% endblock %}
+{% block content %}
+<div class="card card-narrow">
+  <h1>{{ title }}</h1>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {% for field in [form.code, form.vehicle_type, form.model, form.battery_pct, form.station_name, form.status, form.tariff_id] %}
+      <div class="form-group">
+        {{ field.label }}
+        {{ field(class="form-control") }}
+        {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="actions">
+      {{ form.submit(class="btn") }}
+      <a class="btn btn-outline" href="{{ url_for('staff.vehicles') }}">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
